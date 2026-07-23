@@ -1,7 +1,14 @@
 import cv2
 import mediapipe as mp
-
+from utils import draw_drowsy, draw_text    
+from eye_detection import calculate_ear
+from drowsiness import update_drowsy
 from face_mesh import FaceMeshDetector
+
+# ID points for left and right eye
+LEFT_EYE = [33, 160, 158, 133, 153, 144]
+RIGHT_EYE = [362, 385, 387, 263, 373, 380]
+
 
 
 def main():
@@ -21,6 +28,10 @@ def main():
     if not cap.isOpened():
         print("Error: Could not open webcam.")
         return
+
+    # We handle the number of frames that the eyes are closed by using a state variable
+    closed_frames = 0
+
 
     # Main loop
     while True:
@@ -43,8 +54,7 @@ def main():
 
             # We can now traverse through all faces
             for landmarks in results.multi_face_landmarks:
-                
-                
+            
                 drawing_utils.draw_landmarks(   # MediaPipe helper function to draw a face from points
                     image = frame, # draw onto the current frame
                     landmark_list = landmarks, # populate list of faces
@@ -53,12 +63,30 @@ def main():
                     connection_drawing_spec = drawing_styles.get_default_face_mesh_tesselation_style()  # We are using the default style for FACEMESH_TESSALATION
                 )
 
+            # Get dimensions from frame
+            height, width, _ = frame.shape
+
+            # Get the EARs from our eye_detection function
+            left_ear, right_ear, average_ear = calculate_ear(
+                frame,
+                landmarks,
+                width,
+                height
+            )
+
+            # Get drowsy state by imputing EAR and state variable closed_frames
+            closed_frames, drowsy = update_drowsy(
+                frame,
+                average_ear,
+                closed_frames
+            )
+            
         # Title for project winodw
         cv2.imshow("Driver Alertness System", frame)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
-
+    
     cap.release()
     cv2.destroyAllWindows()
 
