@@ -18,7 +18,7 @@ def update_drowsy(frame, avg_ear, frame_count):
         frame_count += 1
     else:
         frame_count = 0
-    
+
     # Display the closed frame count 
     draw_text(frame, "CLOSED_FRAMES", frame_count, (30, 120))
 

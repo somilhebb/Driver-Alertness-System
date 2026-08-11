@@ -1,3 +1,4 @@
+from serial_com import ESP32
 import cv2
 import mediapipe as mp
 from utils import draw_drowsy, draw_text    
@@ -24,6 +25,9 @@ def main():
     # 1 = Webcam
     cap = cv2.VideoCapture(1)
 
+    # ESP32 object with corresponding port
+    esp32 = ESP32("/dev/cu.usbserial-0001")
+
     # Error handling for Webcam
     if not cap.isOpened():
         print("Error: Could not open webcam.")
@@ -31,6 +35,8 @@ def main():
 
     # We handle the number of frames that the eyes are closed by using a state variable
     closed_frames = 0
+    # State variable that keeps track of whether the previous frame is drowsy or awake. This prevents sending the same identical serial message
+    previous_state = None
 
 
     # Main loop
@@ -81,6 +87,16 @@ def main():
                 closed_frames
             )
             
+            if drowsy != previous_state:
+
+                if drowsy:
+                    esp32.send_message("DROWSY")
+                else:
+                    esp32.send_message("AWAKE")
+
+                previous_state = drowsy
+
+
         # Title for project winodw
         cv2.imshow("Driver Alertness System", frame)
 
@@ -88,6 +104,7 @@ def main():
             break
     
     cap.release()
+    esp32.close()
     cv2.destroyAllWindows()
 
 
